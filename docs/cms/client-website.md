@@ -79,7 +79,7 @@ export async function cmsFetch(path, { tag, empty, notFound }) {
 }
 ```
 
-- next.tags: `["cms", tag]` gives every request the shared cms tag, which the revalidate route expires, plus its own tag (posts, galleries), so a site can later expire one kind of content on its own. The route doesn't read which post or gallery the CMS's revalidation call names, so it refreshes all CMS data; re-fetching data that didn't change costs almost nothing.
+- next.tags: `["cms", tag]` gives every request the shared cms tag, which the revalidate route expires, plus its own tag (posts, galleries, staffProfiles), so a site can later expire one kind of content on its own. The route doesn't read which post, gallery or staff profile the CMS's revalidation call names, so it refreshes all CMS data; re-fetching data that didn't change costs almost nothing.
 - next.revalidate: 3600 is the hourly fallback.
 - empty is what cmsFetch returns before HEADLESS_CMS_API_URL is set: [] for a list such as posts, null for a single item such as a gallery.
 - notFound is optional: what cmsFetch returns when the CMS answers 404 (null for a gallery, so the page can call notFound()). Without it, a 404 throws like any other error. A list never answers 404, so its getX doesn't pass it.
@@ -121,11 +121,11 @@ images: {
 
 ## The revalidate route
 
-Create src/app/api/revalidate/route.js. The CMS calls it after a create, edit, draft or publish, delete or restore of a post or a gallery, when a draft's go-live date passes, and when one of the website's abilities (posts, galleries) is turned on or off, removed or restored:
+Create src/app/api/revalidate/route.js. The CMS calls it after a create, edit, draft or publish, delete or restore of a post, a gallery or a staff profile, when a draft's go-live date passes, when the site owner reorders the staff profiles, when Staff Profiles is set live, and when one of the website's abilities (posts, galleries, staffProfiles) is turned on or off, removed or restored:
 
 - POST {website URL}/api/revalidate
 - headers Authorization: Bearer `<webhook secret>` and Content-Type: application/json
-- body { "websiteId": "...", "postId": "..." } for a post, { "websiteId": "...", "galleryId": "..." } for a gallery, or { "websiteId": "...", "ability": "posts" | "galleries" } for an ability
+- body { "websiteId": "...", "postId": "..." } for a post, { "websiteId": "...", "galleryId": "..." } for a gallery, { "websiteId": "...", "staffProfileId": "..." } for a staff profile, or { "websiteId": "...", "ability": "posts" | "galleries" | "staffProfiles" } for an ability
 - a 5 second timeout
 
 The CMS only logs the result. It never retries, and a failure never blocks the site owner.
