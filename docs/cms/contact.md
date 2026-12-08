@@ -20,7 +20,7 @@ Body:
 
 - name: required, at most 100 characters. email: required, a valid address; the site owner's reply goes to it.
 - message: optional, at most 5000 characters, line breaks kept, plain text.
-- extras: the form's own questions, at most 10, each { label, value }: label is the question as the site owner should read it ("Dog's name"), at most 60 characters; value the visitor's answer, at most 1000. An extra with a blank value is dropped, so send optional questions as they are. The email lists them as "label: value", in the order sent.
+- extras: the form's own questions, at most 10, each { label, value }: label is the question as the site owner should read it ("Dog's name"), at most 60 characters; value the visitor's answer, at most 1000. An extra with a blank value is dropped, so send optional questions as they are. The email lists them as label and value, in the order sent.
 - images: at most 3, each { content }, the file in base64 with no data: prefix. Each must be a jpg, png or webp of at most 1 MB, checked by its bytes. The CMS names the files itself and never stores them.
 
 Success: 201 { "data": { "received": true } }. The visitor gets no email: the site shows its own thank-you.
