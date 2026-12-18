@@ -47,7 +47,10 @@ src/app/_lib/getStaffProfiles.js:
 import { cmsFetch } from "./cmsFetch";
 
 export function getStaffProfiles() {
-  return cmsFetch("/api/public/staffProfiles", { tag: "staffProfiles", empty: [] });
+  return cmsFetch("/api/public/staffProfiles", {
+    tag: "staffProfiles",
+    empty: [],
+  });
 }
 ```
 
@@ -78,7 +81,7 @@ The main photo is always a cropped URL, so a site that shows staff profiles need
 
 ## Revalidation
 
-The revalidate route in `client-website.md` needs no change: it expires the cms tag whatever the call names. For staff profiles the CMS calls it with { "websiteId": "...", "staffProfileId": "..." } after a profile's create, edit, draft or publish, delete or restore, and when its go-live date passes, and with { "websiteId": "...", "ability": "staffProfiles" } when the site owner reorders the team, and when Staff Profiles is set live, turned on or off, removed or restored.
+The revalidate route in `client-website.md` needs no change: it expires the cms tag whatever the call names. For staff profiles the CMS calls it with { "websiteId": "...", "staffProfileId": "..." } after a profile's create, edit, draft or publish, delete or restore, and when its go-live date passes, and with { "websiteId": "...", "ability": "staffProfiles" } when several profiles are created at once, when the site owner reorders the team, and when Staff Profiles is set live, turned on or off, removed or restored.
 
 ## Testing
 
