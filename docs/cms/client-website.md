@@ -4,13 +4,14 @@ How a client website shows the content its site owner manages in the Headless CM
 
 - `posts.md`: the site owner's posts, and paragraph formatting.
 - `galleries.md`: photo galleries.
+- `staff-profiles.md`: the team page, and a page per staff member.
 - `contact.md`: the contact form, sent through the CMS to the site owners.
 
 This folder, `docs/cms/`, is copied unchanged from the `client-kit` repo into every client website's repo. Never edit it here: a change is made in `client-kit` and arrives as a sync pull request, and CI fails when this folder differs from `client-kit`. To ask for a change, tell Rich: the backend session makes it in `client-kit`. What is particular to this website (its name, pages, design, quirks, its media folder and which abilities it uses) is in `docs/site.md`.
 
 ## How it works
 
-1. The site owner creates, edits, drafts, publishes, deletes or restores a post or a gallery in the CMS dashboard, a draft's go-live date passes, or an ability is turned on or off.
+1. The site owner creates, edits, drafts, publishes, deletes or restores a post, a gallery or a staff profile in the CMS dashboard, reorders the staff profiles, a draft's go-live date passes, or an ability is turned on or off, removed or restored.
 2. The CMS calls this website's POST /api/revalidate route, signed with the website's webhook secret.
 3. The route marks the cached CMS data as stale.
 4. On the next visit, the page fetches the website's published content from the CMS API (signed with the website's API key) and regenerates.
@@ -165,7 +166,7 @@ export async function POST(request) {
 - Compare the secret with timingSafeEqual, never ===. Return 401 when it is missing or wrong.
 - Respond fast: do no other work in this route.
 - Never log the Authorization header or the secret.
-- The body (websiteId, plus postId, galleryId or ability) is informational. All CMS data shares the cms tag, so the route doesn't need it. The route must not require postId or galleryId: it expires the whole cms tag whatever the body names. A site that later gives each post its own page can use postId to expire a narrower tag.
+- The body (websiteId, plus postId, galleryId, staffProfileId or ability) is informational. All CMS data shares the cms tag, so the route doesn't need it. The route must not require postId, galleryId or staffProfileId: it expires the whole cms tag whatever the body names. A site that later gives each post its own page can use postId to expire a narrower tag.
 - **The URL must not redirect.** The CMS calls the exact website URL it has stored, for example https://www.example.com. If that URL redirects (www to bare domain, or the other way), the redirect drops the Authorization header and the call fails with 401. Store the URL the site is actually served on.
 
 ## Check the installed Next.js version
