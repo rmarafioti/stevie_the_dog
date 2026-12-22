@@ -30,7 +30,7 @@ Errors arrive as { "error": { "message": "...", "fields"?: { ... } } }:
 - 400 "Please fix the highlighted fields." with fields keyed by path: name, email, message, extras.0.value, images.1.content. Show a field's message next to that field. A message on extras.N.label or extras, or an image message the form can't fix, is a bug in the site's code: show a general error.
 - 401 "Invalid API key." as in `client-website.md` → The API this website calls.
 - 413 "Request body is too large." when the body is over 5 MB: shrink the photos (Photos below).
-- 429 "Too many requests. Please try again later." when this website sent more than 20 messages in an hour. This limit is the form's own: it never counts against the content routes' 30 a minute.
+- 429 "Too many requests. Please try again later." when this website sent more than 20 messages in an hour. This limit is the form's own: it never counts against the content routes' limit.
 - 500 "Something went wrong, please try again."
 
 ## The honeypot

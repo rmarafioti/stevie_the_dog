@@ -41,7 +41,7 @@ Images are uploaded by the site owner to 3DWD's Cloudinary account, into this we
 Errors arrive as { "error": { "message": "..." } }:
 
 - 401 "Invalid API key." means the key is missing or wrong, or the website has been deactivated in the CMS.
-- 429 "Too many requests. Please try again later." means a CMS rate limit was hit: more than 30 calls a minute with this website's key (every content route counts together; the contact form has its own limit), or more than 10 calls a minute with a wrong key from one address. cmsFetch() throws on it like any other error, so the last good page stays up.
+- 429 "Too many requests. Please try again later." means a CMS rate limit was hit: more than 100 calls at once, or more than 30 a minute after that, with this website's key (every content route counts together, so a build fetching from parallel workers fits; the contact form has its own limit), or more than 10 calls a minute with a wrong key from one address. cmsFetch() throws on it like any other error, so the last good page stays up.
 - 500 "Something went wrong, please try again." means a server error.
 - A route that fetches one item by its code answers 404 when there is none; its ability's doc gives the message.
 
