@@ -105,12 +105,12 @@ export async function sendContactMessage(formData) {
 
 ## Testing
 
-Beside `client-website.md` → Testing, with the CMS running locally:
+Beside `client-website.md` → Testing. A local site sends through the production CMS, so every test send is saved in production and emailed to the website's real site owners through Resend: each send needs Rich's go-ahead first.
 
 - Send the form with only the required fields, with every extra question, and with 1 and 3 photos: each answers 201, and the CMS operator confirms the message was saved with the right photo count.
 - A filled honeypot shows the thank-you and calls nothing.
 - A bad email shows its field message; a photo that isn't an image, or a fourth photo, is refused in the browser.
-- Locally the CMS sends no email; the CMS operator checks a real email, photos attached, on a test send.
+- The site owners receive the real email, photos attached.
 
 ## Done when
 

@@ -24,11 +24,15 @@ Add these to .env.local for development and to the Vercel project for production
 
 | Variable | Value |
 | --- | --- |
-| `HEADLESS_CMS_API_URL` | https://api.3dwebdev.com in production, http://localhost:4000 locally |
+| `HEADLESS_CMS_API_URL` | https://api.3dwebdev.com, in .env.local as well as on Vercel |
 | `HEADLESS_CMS_API_KEY` | this website's API key (shown once when the website was created in the CMS) |
 | `HEADLESS_CMS_WEBHOOK_SECRET` | this website's webhook secret (shown once, at the same time) |
 
+Local development uses the production CMS: the site owner creates content in the production portal, and that is the content this site fetches and is styled against. Only the CMS operator points .env.local at a local CMS (http://localhost:4000), to test the connection itself (their docs/client-website-test.md).
+
 Add the three names, with empty values, to .env.example so the next developer knows they exist.
+
+An agent never opens, prints or searches .env.local or any .env\* file other than .env.example. It reads the names in .env.example and asks Rich for the values.
 
 ## The API this website calls
 
@@ -181,9 +185,9 @@ The caching APIs changed between Next.js versions. Before writing the code, chec
 ## Testing
 
 1. **Local rendering:**
-   - Run the CMS backend locally (port 4000).
-   - Set HEADLESS_CMS_API_URL=http://localhost:4000 and the API key in .env.local, then run this site.
-   - Create content in the CMS dashboard and check that it renders: each ability's doc lists the cases to cover. Images upload from the CMS forms and load from `3dwd-dev/<media_folder>/`.
+   - With .env.local set as in Environment variables (the production CMS), run this site.
+   - Check that the site owner's content from the production portal renders: each ability's doc lists the cases to cover. Images load from `3dwd/<media_folder>/`.
+   - Testing against a local CMS is the CMS operator's own connection test (their docs/client-website-test.md).
 2. **Static build:** run next build and confirm every page that renders CMS content is static, then next start and confirm it still shows the content.
 3. **Deployed:** deploy with all three env vars set.
    - A POST /api/revalidate with a wrong secret returns 401.
@@ -198,6 +202,6 @@ Before the CMS backend is available, a throwaway mock of the public routes (kept
 - /api/revalidate accepts only POST, checks the secret with timingSafeEqual, returns 401 on a bad secret, and expires the cms tag
 - npm test passes: cmsFetch(), each getX() and the revalidate route are tested (the Unit Tests section of this repo's CLAUDE.md)
 - Every page that renders CMS content builds as static
-- The three env vars are set in .env.local and on Vercel, none are NEXT_PUBLIC_, and none are committed
+- The three env vars are set in .env.local and on Vercel, both pointing at the production CMS, none are NEXT_PUBLIC_, and none are committed
 - The website's stored URL serves the site directly, with no redirect
 - Each ability the site uses meets its own doc's Done when
