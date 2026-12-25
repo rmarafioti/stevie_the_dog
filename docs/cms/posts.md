@@ -37,7 +37,7 @@ export function getPosts() {
 - Posts may render on their own route or inside an existing page through a component, and each post may also have its own page (A page per post, below). Either way, every page that renders posts must build as static.
 - Render posts in the order returned (newest first).
 - Render each post's body in order:
-  - **paragraph:** the text rendered with FormattedText (Paragraph formatting, below), inside an element styled with white-space: pre-line, so the site owner's line breaks show
+  - **paragraph:** the text rendered with FormattedText (Paragraph formatting, below), which builds the paragraph's own `<p>` elements, styled with white-space: pre-line so the site owner's line breaks show, and a `<ul>` for each bulleted list
   - **image:** next/image with src, width, height and alt={altText}, styled max-width: 100%; height: auto (`client-website.md` → Images)
 - Render header, subHeader and postDate only when present. Skip any that are null or empty, never render "null" or an empty heading.
 - Render only the documented body types (paragraph, image) and skip any other type, so a type added later never renders as an empty element.
@@ -104,9 +104,11 @@ export default async function PostPage({ params }) {
 
 ## Paragraph formatting
 
-A paragraph's text is stored exactly as the site owner typed it, and four patterns in it render as formatting. The two files below render it. They follow the Paragraph formatting rules in the CMS's API contract, so this website renders a post the same way as the CMS dashboard and its preview.
+A paragraph's text is stored exactly as the site owner typed it, and five patterns in it render as formatting. The two files below render it. They follow the Paragraph formatting rules in the CMS's API contract, so this website renders a post the same way as the CMS dashboard and its preview.
 
 - `**text**` is bold, `*text*` is italic, `***text***` is bold and italic, and `[link text](https://…)` is a link. A link may also sit inside bold, italic or bold-italic, as in `**[our menu](https://…)**`.
+- A line starting `- ` (a hyphen and a space) with text after it is a bulleted list item, its text trimmed and formatted as above. Back-to-back items make one list; any other line, a blank one included, ends it. `-item`, an indented `  - item`, a lone `-`, `* item` and `1. item` show as typed. There are no nested or numbered lists.
+- A paragraph renders as blocks in order: each run of lines between lists as a `<p>`, each list as a `<ul>` with an `<li>` per item, never one inside the other. Blank lines at either end of a run are dropped, since the space between blocks separates them. A paragraph with no list is a single `<p>`.
 - Read left to right. A pattern that doesn't complete shows as typed: `5 * 3 * 2`, `** not bold **`, `*open`, `[no url]`. `_text_` is not italic.
 - Formatting never crosses a line break, and markup inside link text shows as typed.
 - Bold renders as `<b>`, italic as `<i>`, bold-italic as `<b><i>…</i></b>`, and a link as `<a href={url}>`, inside any format around it. A link is built only when its URL starts with https://; otherwise its characters show as typed.
@@ -117,8 +119,11 @@ A paragraph's text is stored exactly as the site owner typed it, and four patter
 src/app/_lib/parseParagraph.js:
 
 ```js
-// A paragraph's text as the segments FormattedText renders, left to right. The rules are in
+// A paragraph's text as the blocks FormattedText renders, in order. The rules are in
 // docs/cms/posts.md, Paragraph formatting.
+// - { type: "lines", segments }: a run of lines with no list item, rendered as one <p>
+// - { type: "list", items }: back-to-back list item lines, each item's segments one <li>
+// Segments, left to right:
 // - { type: "text", text }
 // - { type: "link", text, url }
 // - { type: "bold" | "italic" | "boldItalic", children }: children are text and link segments
@@ -211,7 +216,8 @@ function formatAt(text, open) {
   };
 }
 
-export function parseParagraph(text) {
+// One run of text with no list in it, as text, link and format segments.
+function parseInline(text) {
   const segments = [];
   let plain = "";
   let index = 0;
@@ -232,13 +238,65 @@ export function parseParagraph(text) {
   if (plain) segments.push({ type: "text", text: plain });
   return segments;
 }
+
+// A list item is a line starting "- " with text after it; its text is the rest, trimmed.
+function listItemText(line) {
+  if (!line.startsWith("- ")) return null;
+  const itemText = line.slice(2).trim();
+  return itemText === "" ? null : itemText;
+}
+
+// Blank lines at either end of a run are dropped, since the space between blocks already
+// separates them; a run with nothing left is no block.
+function linesBlock(lines) {
+  const isBlank = (line) => line.trim() === "";
+  let start = 0;
+  let end = lines.length;
+  while (start < end && isBlank(lines[start])) start += 1;
+  while (end > start && isBlank(lines[end - 1])) end -= 1;
+  if (start === end) return null;
+  return {
+    type: "lines",
+    segments: parseInline(lines.slice(start, end).join("\n")),
+  };
+}
+
+export function parseParagraph(text) {
+  const blocks = [];
+  let lines = [];
+  let items = [];
+  // Each run ends when a line of the other kind starts.
+  const endLines = () => {
+    const block = linesBlock(lines);
+    if (block) blocks.push(block);
+    lines = [];
+  };
+  const endList = () => {
+    if (items.length) blocks.push({ type: "list", items });
+    items = [];
+  };
+  for (const line of text.split("\n")) {
+    const itemText = listItemText(line);
+    if (itemText === null) {
+      endList();
+      lines.push(line);
+      continue;
+    }
+    endLines();
+    items.push(parseInline(itemText));
+  }
+  endLines();
+  endList();
+  return blocks;
+}
 ```
 
 src/app/_components/FormattedText.jsx:
 
 ```js
 // One paragraph's text with its formatting, built as React elements and never as raw HTML, so
-// <, > and & in the text show as typed. The caller keeps line breaks with white-space: pre-line.
+// <, > and & in the text show as typed. Each run of lines is a <p> that keeps its line breaks,
+// and each bulleted list a <ul> beside it, since a <ul> can't sit inside a <p>.
 import { parseParagraph } from "../_lib/parseParagraph";
 
 // Only an https:// link is built, and it opens in a new tab; any other shows its characters
@@ -269,15 +327,31 @@ function renderSegments(segments) {
   });
 }
 
-export default function FormattedText({ text }) {
-  return renderSegments(parseParagraph(text));
+// className styles every <p> and <ul> of the paragraph, as the site's CSS needs.
+export default function FormattedText({ text, className }) {
+  return parseParagraph(text).map((block, index) => {
+    if (block.type === "list") {
+      return (
+        <ul key={index} className={className}>
+          {block.items.map((item, itemIndex) => (
+            <li key={itemIndex}>{renderSegments(item)}</li>
+          ))}
+        </ul>
+      );
+    }
+    return (
+      <p key={index} className={className} style={{ whiteSpace: "pre-line" }}>
+        {renderSegments(block.segments)}
+      </p>
+    );
+  });
 }
 ```
 
-- Render a paragraph element as `<p style={{ whiteSpace: "pre-line" }}><FormattedText text={element.text} /></p>`, or the same with a class. FormattedText has no state or effects, so it works in a server component.
+- Render a paragraph element as `<FormattedText text={element.text} />`, with no `<p>` around it: FormattedText builds the `<p>` itself (with white-space: pre-line), and a `<ul>` beside it for each list. Pass `className` to style both. A paragraph with no list is one `<p>`, as before, so CSS aimed at post paragraphs keeps working; style `ul` and `li` for the bullets. FormattedText has no state or effects, so it works in a server component.
 - Test FormattedText against every row of the table below. They are the same examples the CMS dashboard is tested against.
 
-Rendering examples (the input as stored, then the result written as HTML; a renderer builds the equivalent elements):
+Rendering examples (the input as stored, then the result written as HTML; a renderer builds the equivalent elements). A row whose output shows no `<p>` or `<ul>` is the contents of the paragraph's one `<p>`:
 
 Every `<a>` in the Output column also carries `target="_blank" rel="noopener noreferrer"` on a client website.
 
@@ -305,15 +379,29 @@ Every `<a>` in the Output column also carries `target="_blank" rel="noopener nor
 | `***[both](https://example.com)***` | `<b><i><a href="https://example.com">both</a></i></b>` |
 | `**[a](https://example.com/**x)**` | `<b><a href="https://example.com/**x">a</a></b>` |
 | `[menu](http://example.com)` (can't be saved; a preview can show it) | `[menu](http://example.com)` |
+| `Packing list:`, a line break, `- Leash`, a line break, `- Water` | `<p>Packing list:</p><ul><li>Leash</li><li>Water</li></ul>` |
+| `- **Bold** item`, a line break, `- [the map](https://example.com/map)` | `<ul><li><b>Bold</b> item</li><li><a href="https://example.com/map">the map</a></li></ul>` |
+| `Before`, a line break, `- one`, a line break, `After` | `<p>Before</p><ul><li>one</li></ul><p>After</p>` |
+| `Before`, 2 line breaks, `- one`, 3 line breaks, `After` | `<p>Before</p><ul><li>one</li></ul><p>After</p>` |
+| `Intro`, 2 line breaks, `More`, a line break, `- x` | `<p>Intro`, 2 line breaks, `More</p><ul><li>x</li></ul>` |
+| `- a`, 2 line breaks, `- b` | `<ul><li>a</li></ul><ul><li>b</li></ul>` |
+| `- spaced   ` (spaces after) | `<ul><li>spaced</li></ul>` |
+| `**across`, a line break, `- item**` | `<p>**across</p><ul><li>item**</li></ul>` |
+| `- <b>x</b>` | `<ul><li>&lt;b&gt;x&lt;/b&gt;</li></ul>` (shown as typed) |
+| `-no space` | `-no space` |
+| `5 - 3 = 2` | `5 - 3 = 2` |
+| `a`, a line break, `  - indented` | The same, as typed |
+| `a`, a line break, `-`, a line break, `b` | The same, as typed |
+| `* not a bullet` | `* not a bullet` |
 
 ## Testing
 
-Beside `client-website.md` → Testing, create posts in the CMS dashboard and check that they render. Cover paragraphs only, paragraphs and images interleaved, line breaks, formatting (bold, italic, bold-italic, a link, a link inside bold, and markup left as typed such as `5 * 3 * 2`), empty optional fields, and a draft post, which must not appear. Creating, editing, drafting, publishing and deleting a post each show on the live site within moments. Where posts have their own pages: open a post's page by its slug, edit its header and check the URL is unchanged, draft it and check its page shows the 404, and check a made-up slug shows the 404.
+Beside `client-website.md` → Testing, create posts in the CMS dashboard and check that they render. Cover paragraphs only, paragraphs and images interleaved, line breaks, formatting (bold, italic, bold-italic, a link, a link inside bold, a bulleted list between two lines of text, and markup left as typed such as `5 * 3 * 2`), empty optional fields, and a draft post, which must not appear. Creating, editing, drafting, publishing and deleting a post each show on the live site within moments. Where posts have their own pages: open a post's page by its slug, edit its header and check the URL is unchanged, draft it and check its page shows the 404, and check a made-up slug shows the 404.
 
 ## Done when
 
 - getPosts() fetches through cmsFetch() with the posts tag, and returns [] when the API URL is unset
-- Posts render newest first; each body renders in order; paragraphs keep line breaks; formatting renders as in the rendering examples, with no raw HTML; images use next/image; empty optional fields don't render
+- Posts render newest first; each body renders in order; paragraphs keep line breaks; formatting renders as in the rendering examples, each list a `<ul>` beside its `<p>`s, with no raw HTML; images use next/image; empty optional fields don't render
 - npm test passes: getPosts() and FormattedText (every row of the rendering examples) are tested
 - Every page that renders posts builds as static
 - Where posts have their own pages: they are at /<path>/[slug], find their post with getPost(), link by slug, and call notFound() on null; npm test covers getPost() for a slug it finds and one it doesn't (null)
