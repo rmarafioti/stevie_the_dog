@@ -5,13 +5,14 @@ How a client website shows the content its site owner manages in the Headless CM
 - `posts.md`: the site owner's posts, and paragraph formatting.
 - `galleries.md`: photo galleries.
 - `staff-profiles.md`: the team page, and a page per staff member.
+- `faqs.md`: the FAQ section, questions and their answers.
 - `contact.md`: the contact form, sent through the CMS to the site owners.
 
 This folder, `docs/cms/`, is copied unchanged from the `client-kit` repo into every client website's repo. Never edit it here: a change is made in `client-kit` and arrives as a sync pull request, and CI fails when this folder differs from `client-kit`. To ask for a change, tell Rich: the backend session makes it in `client-kit`. What is particular to this website (its name, pages, design, quirks, its media folder and which abilities it uses) is in `docs/site.md`.
 
 ## How it works
 
-1. The site owner creates, edits, drafts, publishes, deletes or restores a post, a gallery or a staff profile in the CMS dashboard, reorders the staff profiles, a draft's go-live date passes, or an ability is turned on or off, removed or restored.
+1. The site owner creates, edits, drafts, publishes, deletes or restores a post, a gallery, a staff profile or an FAQ in the CMS dashboard, reorders the staff profiles or FAQs, a draft's go-live date passes, or an ability is turned on or off, removed or restored.
 2. The CMS calls this website's POST /api/revalidate route, signed with the website's webhook secret.
 3. The route marks the cached CMS data as stale.
 4. On the next visit, the page fetches the website's published content from the CMS API (signed with the website's API key) and regenerates.
@@ -84,7 +85,7 @@ export async function cmsFetch(path, { tag, empty, notFound }) {
 }
 ```
 
-- next.tags: `["cms", tag]` gives every request the shared cms tag, which the revalidate route expires, plus its own tag (posts, galleries, staffProfiles), so a site can later expire one kind of content on its own. The route doesn't read which post, gallery or staff profile the CMS's revalidation call names, so it refreshes all CMS data; re-fetching data that didn't change costs almost nothing.
+- next.tags: `["cms", tag]` gives every request the shared cms tag, which the revalidate route expires, plus its own tag (posts, galleries, staffProfiles, faqs), so a site can later expire one kind of content on its own. The route doesn't read which post, gallery or staff profile the CMS's revalidation call names, so it refreshes all CMS data; re-fetching data that didn't change costs almost nothing.
 - next.revalidate: 3600 is the hourly fallback.
 - empty is what cmsFetch returns before HEADLESS_CMS_API_URL is set: [] for a list such as posts, null for a single item such as a gallery.
 - notFound is optional: what cmsFetch returns when the CMS answers 404 (null for a gallery, so the page can call notFound()). Without it, a 404 throws like any other error. A list never answers 404, so its getX doesn't pass it.
@@ -126,11 +127,11 @@ images: {
 
 ## The revalidate route
 
-Create src/app/api/revalidate/route.js. The CMS calls it after a create, edit, draft or publish, delete or restore of a post, a gallery or a staff profile, when a draft's go-live date passes, when the site owner reorders the staff profiles, when Staff Profiles is set live, and when one of the website's abilities (posts, galleries, staffProfiles) is turned on or off, removed or restored:
+Create src/app/api/revalidate/route.js. The CMS calls it after a create, edit, draft or publish, delete or restore of a post, a gallery, a staff profile or an FAQ, when a draft's go-live date passes, when the site owner reorders the staff profiles or FAQs, when Staff Profiles or FAQs is set live, and when one of the website's abilities (posts, galleries, staffProfiles, faqs) is turned on or off, removed or restored:
 
 - POST {website URL}/api/revalidate
 - headers Authorization: Bearer `<webhook secret>` and Content-Type: application/json
-- body { "websiteId": "...", "postId": "..." } for a post, { "websiteId": "...", "galleryId": "..." } for a gallery, { "websiteId": "...", "staffProfileId": "..." } for a staff profile, or { "websiteId": "...", "ability": "posts" | "galleries" | "staffProfiles" } for an ability
+- body { "websiteId": "...", "postId": "..." } for a post, { "websiteId": "...", "galleryId": "..." } for a gallery, { "websiteId": "...", "staffProfileId": "..." } for a staff profile, { "websiteId": "...", "faqId": "..." } for an FAQ, or { "websiteId": "...", "ability": "posts" | "galleries" | "staffProfiles" | "faqs" } for an ability
 - a 5 second timeout
 
 The CMS only logs the result. It never retries, and a failure never blocks the site owner.
