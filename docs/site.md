@@ -13,6 +13,7 @@ Everything particular to this website. The shared CMS docs in `docs/cms/` are sy
 | Static image folder | `stevie_the_dog`: the site's own images (`_data/photos.js`), in the same Cloudinary account |
 | Pages               | `/`: home page (hero photo, intro and the blog)                                             |
 | Post links          | new tab (the default), set in `_components/FormattedText.jsx`                               |
+| Embeds              | none: the browser loads only from this site and 3DWD's Cloudinary account                   |
 
 `next/image` loads only from `3dwd/steviethedog/` (production uploads), `3dwd-dev/steviethedog/` (local uploads) and `stevie_the_dog/` (the site's own images), set in `next.config.mjs`.
 

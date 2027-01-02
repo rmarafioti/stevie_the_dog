@@ -64,14 +64,14 @@ root
 │   └── site.md                   *this site's details, the abilities it uses, its quirks
 ├── .github/
 │   └── workflows/
-│       └── ci.yml                *copied unchanged from client-kit's templates/ci.yml: jobs cms (drift) and check (lint, test)
+│       └── ci.yml                *copied unchanged from client-kit's templates/ci.yml: jobs cms (drift) and check (lint, Prettier check, test, build, npm audit); actions pinned to a SHA
 ├── .env.example                  *the three HEADLESS_CMS_* names, empty values
 ├── .gitignore                    *create-next-app's, plus !.env.example so the example is committed
 ├── .prettierignore               *docs/cms/, so npm run format never reformats the synced docs
 ├── .prettierrc
-├── eslint.config.mjs             *ESLint (Next.js config), run with npm run lint
+├── eslint.config.mjs             *ESLint (Next.js config, plus the ban on raw HTML), run with npm run lint
 ├── jsconfig.json                 *the `@/*` → `src/*` import alias
-├── next.config.mjs               *images.remotePatterns: only this site's Cloudinary folders (docs/cms/client-website.md, Images)
+├── next.config.mjs               *images.remotePatterns: only this site's Cloudinary folders (docs/cms/client-website.md, Images); the security headers and Content Security Policy
 ├── vitest.config.mjs             *node environment, @ → src alias, setup file, mocks and stubs reset per test
 ├── AGENTS.md                     *Next.js agent notes, written and re-added by `next dev`
 ├── CLAUDE.md                     *project context, loaded automatically every session
@@ -100,6 +100,21 @@ Set up once when the repo is created, then kept:
 - **`src/test/setup.js`:** stubs `server-only`, and sets the three `HEADLESS_CMS_*` vars to undefined in a `beforeEach`, so a real key or secret can never reach a test.
 - **npm warning:** npm 11 may warn that `unrs-resolver` (from `eslint-config-next`) has an unapproved postinstall script. It's harmless: the platform binary installs as an optional dependency and lint runs fine.
 
+## Security
+
+The template's security baseline (rmarafioti/frontend_scaffold#46):
+
+- **Security headers** (`next.config.mjs`, on every route): no content-type guessing, no framing by other sites, only the origin sent as referrer to other sites, camera, microphone and location turned off, and HTTPS only for two years. HTTPS only leaves out `includeSubDomains` and `preload`, since a client's domain may have subdomains that aren't ours.
+- **A Content Security Policy** (the same file): the browser loads scripts, styles, fonts and data only from this site, and images only from this site and 3DWD's Cloudinary account. Nothing is framed in either direction, and inline event handlers are blocked. `/_next/image` URLs keep Next.js's own, stricter policy.
+  - **Its limit:** inline scripts are allowed (`'unsafe-inline'`). Next.js puts each page's data, CMS text included, in inline scripts, and a static page can't carry a per-request nonce. Next.js's `experimental.sri` doesn't help (checked in the template, on 16.4.6): it only hashes script files. So never rendering CMS text as HTML is the main defence, and the policy limits the damage.
+  - **Development** also allows `'unsafe-eval'` and `ws:`, which React and hot reload need.
+  - **On a Vercel preview,** the policy blocks Vercel's comment toolbar, so its console errors there are expected.
+- **A lint rule against raw HTML** (`eslint.config.mjs`). If a site adds structured data (JSON-LD), one file is exempted from the rule in `eslint.config.mjs`, and it escapes every `<` as `\u003c` in the JSON it writes, since CMS text may be in it.
+- **A dependency check in CI:** `npm audit --omit=dev --audit-level=high`. A new high or critical advisory fails every open PR, sync PRs included, until the package is updated.
+- **GitHub Actions pinned to a full commit SHA,** with the version in a comment, so a moved tag can't change what CI runs. `ci.yml` is never edited here: a pin is updated in client-kit's `templates/ci.yml` (its README says how), then the file is copied.
+
+**What this site allows:** nothing beyond the strict policy, since it loads nothing from elsewhere but its Cloudinary images. The policy blocks anything it doesn't list, so before adding something that loads from elsewhere (an iframe, an outside script, analytics, a form sent from the browser, another image host, a font), follow `docs/cms/client-website.md` → Security policy: allow only its origins in `next.config.mjs`, record them in the Embeds row of `docs/site.md`, and test it for real. Never a bare `*` or `https:`.
+
 ## Anti-Patterns to Avoid
 
 **Never call the CMS outside `cmsFetch()`:**
@@ -115,7 +130,7 @@ No `useEffect` or client-side hook that calls the CMS. `cmsFetch()` imports `ser
 Fast static pages and SEO are why this site exists. Don't use `cookies()`, `headers()`, `searchParams`, `cache: "no-store"` or `dynamic = "force-dynamic"` on any page that renders CMS content. After any change to one, confirm in the `next build` output that the page is still ○ or ●, not ƒ.
 
 **Never render CMS text as HTML:**
-A post paragraph's text is rendered through FormattedText (`docs/cms/posts.md`, Paragraph formatting), which builds `<b>`, `<i>` and `<a>` elements from its markup. All other CMS text is a plain React text node. Never use `dangerouslySetInnerHTML`. Post paragraphs use `white-space: pre-line` so line breaks show.
+A post paragraph's text is rendered through FormattedText (`docs/cms/posts.md`, Paragraph formatting), which builds `<b>`, `<i>` and `<a>` elements from its markup. All other CMS text is a plain React text node. Never use `dangerouslySetInnerHTML`, `innerHTML`, `outerHTML` or `insertAdjacentHTML`: `npm run lint` fails on each (Security). Post paragraphs use `white-space: pre-line` so line breaks show.
 
 **Never render an empty field:**
 Optional CMS fields (a post's header, `subHeader`, `postDate`) may be `null`. Skip them; never render "`null`" or an empty heading.
@@ -203,9 +218,9 @@ A review is read-only. It produces findings; it never edits code. Fixes are thei
 4. **Comments are necessary and true**, and every file keeps an accurate header comment.
 5. **Docs match code:** the architecture tree, `docs/site.md`, Progress line, `README.md` and `.env.example` describe what is in the repo.
 6. **The integration still matches `docs/cms/`:** run the "Done when" list of `client-website.md` and of each ability doc this site uses (`posts.md`) against the code.
-7. **The Anti-Patterns still hold:** `cmsFetch` only, secrets `server-only`, no browser fetch, static CMS pages, no HTML injection, no empty fields, no hardcoded content, no aesthetic styling.
+7. **The Anti-Patterns still hold:** `cmsFetch` only, secrets `server-only`, no browser fetch, static CMS pages, no HTML injection (no `eslint-disable` of that rule), the security headers still sent, no empty fields, no hardcoded content, no aesthetic styling.
 8. **Every CMS state renders:** nothing returned, optional fields empty, an unknown body type skipped, and each content case its ability doc lists (for posts, `docs/cms/posts.md`: paragraphs only, paragraphs and images interleaved, formatting and links).
-9. **Tooling is clean:** `npm test`, `npm run lint`, `npm run format` (no diff) and `npm run build` pass, with every CMS page static, and the PR's CI (cms and check) is green.
+9. **Tooling is clean:** `npm test`, `npm run lint`, `npm run format` (no diff) and `npm run build` pass, with every CMS page static, and the PR's CI (cms and check, which runs lint, the Prettier check, the tests, the build and `npm audit`) is green.
 
 ### Output
 
@@ -271,7 +286,7 @@ When Rich says to commit, first update the Progress line below to describe the s
 
 ## Progress
 
-Moved to the shared client-kit docs on 10 November (backend issue rmarafioti/3d_wd_backend#102): the old `docs/client-website.md` is gone; the CMS docs are `docs/cms/` (`client-website.md`, `posts.md`, `galleries.md`), synced from client-kit and never edited here, and this site's specifics are in `docs/site.md`. CI (`.github/workflows/ci.yml`, copied from client-kit's `templates/ci.yml`) runs `cms` (drift against client-kit's main, and sync PRs touch only `docs/cms/`) and `check` (Node 24, lint, test). Next for Rich: add a branch ruleset on main requiring `cms` and `check`, then tell the backend session, which turns on auto-merge of sync PRs for this repo in client-kit. Every snippet in `docs/cms/` matches its file. No gallery is shown on this site yet, so there is no `getGallery.js` and `next.config.mjs` has no crop rows; Rich will wire one up in a later session. Dependencies patched 3 November: Next.js and eslint-config-next 16.4.4 (critical advisories), plus npm audit fix. The remaining moderate minimatch advisories are in eslint's dev-only chain, waiting on an upstream eslint / eslint-config-next release, never `--force`. `AGENTS.md` is written by `next dev`; Next.js 16.4.4 uses a `##` heading, committed as written. CMS integration done and tested against the local CMS: `cmsFetch` (401, 429, 500 and 404 tested), `getPosts`, the revalidate route, and paragraph formatting through `parseParagraph` and `FormattedText` (every rendering example tested; 37 tests). Posts render in `_components/Blog.jsx` below the hero on `/` (static, 1h fallback), with paragraphs formatted and line breaks kept, and links underlined and opening in a new tab. `next/image` loads only from `3dwd/steviethedog/`, `3dwd-dev/steviethedog/` and `stevie_the_dog/`. Locally, the CMS sends its revalidate call to the stored production URL, so after a dashboard change, POST to `localhost:3001/api/revalidate` by hand to see it.
+Moved to the shared client-kit docs on 10 November (backend issue rmarafioti/3d_wd_backend#102): the old `docs/client-website.md` is gone; the CMS docs are `docs/cms/` (`client-website.md`, `posts.md`, `galleries.md`), synced from client-kit and never edited here, and this site's specifics are in `docs/site.md`. CI (`.github/workflows/ci.yml`, copied from client-kit's `templates/ci.yml`) runs `cms` (drift against client-kit's main, and sync PRs touch only `docs/cms/`) and `check` (Node 24, lint, test). Merged as PR #13. The branch ruleset on main requires `cms` and `check`, and auto-merge of sync PRs is on: the first one (#14) merged on its own on 11 November. Every snippet in `docs/cms/` matches its file. No gallery is shown on this site yet, so there is no `getGallery.js` and `next.config.mjs` has no crop rows; Rich will wire one up in a later session. Dependencies patched 3 November: Next.js and eslint-config-next 16.4.4 (critical advisories), plus npm audit fix. The remaining moderate minimatch advisories are in eslint's dev-only chain, waiting on an upstream eslint / eslint-config-next release, never `--force`. `AGENTS.md` is written by `next dev`; Next.js 16.4.4 uses a `##` heading, committed as written. CMS integration done and tested against the local CMS: `cmsFetch` (401, 429, 500 and 404 tested), `getPosts`, the revalidate route, and paragraph formatting through `parseParagraph` and `FormattedText` (every rendering example tested; 37 tests). Posts render in `_components/Blog.jsx` below the hero on `/` (static, 1h fallback), with paragraphs formatted and line breaks kept, and links underlined and opening in a new tab. `next/image` loads only from `3dwd/steviethedog/`, `3dwd-dev/steviethedog/` and `stevie_the_dog/`. Locally, the CMS sends its revalidate call to the stored production URL, so after a dashboard change, POST to `localhost:3001/api/revalidate` by hand to see it.
 
 CMS deploy (done 28 October): the CMS launched on 28 October (API `https://api.3dwebdev.com`, dashboard `https://3dwebdev.com`), and Stevie The Dog is its first production client website. At onboarding (CMS checklist step 27), production issued this site's API key and webhook secret, now in 1Password (3DWD Clients). The stored website URL is `https://www.steviethedog.com`, the URL the site is served on, with no redirect, and uploads go to `3dwd/steviethedog/`. On this site's Vercel project the three `HEADLESS_CMS_*` vars are set for Production (`HEADLESS_CMS_API_URL=https://api.3dwebdev.com` plus production's key and secret), and the site was redeployed. The live test (step 28) passed: creating, archiving, reactivating and editing a post each showed on www.steviethedog.com after one refresh, and a deployed wrong-secret `POST /api/revalidate` returns 401. Each CMS environment issues its own key and secret, so the local ones never work on staging or production. The CMS's staging (`https://api-staging.3dwebdev.com`) is kept for now. This site's Vercel vars stay on production, and staging is used only if Rich runs another staging test.
 

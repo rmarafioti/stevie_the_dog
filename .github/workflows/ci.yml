@@ -1,5 +1,7 @@
-# CI: lint and tests, plus the docs/cms checks: the folder matches client-kit's main, and a sync
-# pull request from client-kit changes nothing outside it. Copied from client-kit's templates/.
+# CI: lint, the Prettier check, tests, the build and the dependency check, plus the docs/cms checks:
+# the folder matches client-kit's main, and a sync pull request from client-kit changes nothing
+# outside it. Each action is pinned to a full commit SHA, so a moved tag can't change what runs.
+# Copied from client-kit's templates/.
 name: CI
 
 on:
@@ -14,12 +16,12 @@ jobs:
   cms:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       # client-kit is public, so this job's own token can read it.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: rmarafioti/client-kit
           path: .client-kit
@@ -46,11 +48,17 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - run: npx prettier --check .
       - run: npm test
+      # With no HEADLESS_CMS_* vars, cmsFetch returns empty, so the build passes without the CMS.
+      - run: npm run build
+      # Fails on a high or critical advisory in what the site ships. Last, so a new advisory never
+      # hides the results above.
+      - run: npm audit --omit=dev --audit-level=high
