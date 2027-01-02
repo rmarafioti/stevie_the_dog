@@ -129,14 +129,14 @@ images: {
 
 A Content Security Policy, set in next.config.mjs, tells the browser what this website may load and from where. It starts strict: only this website and 3DWD's Cloudinary account. Anything else the site uses is blocked until its origin is added, so **check what the site loads before adding or changing the policy, or it breaks the site**: a map goes blank, a contact form stops sending, or analytics silently stop counting.
 
-1. Before adding the policy, or anything new that loads from elsewhere, list everything the browser loads from another origin. Search the code, then check the Network tab on every page:
+1. Before adding the policy, or anything new that loads from elsewhere, list everything the browser loads from another origin. Search the code, including for `.svg` and `unoptimized` (images next/image doesn't serve from this website), then check the Network tab on every page:
 
    | What the site uses | Directive its origin goes in |
    | --- | --- |
    | An iframe (a map, a booking widget, a video) | frame-src, replacing 'none' |
    | An outside script (analytics, a widget) | script-src, and usually connect-src and img-src for what it sends and loads |
    | A request from the browser to another service (a form sent with EmailJS) | connect-src |
-   | Images from another host or another Cloudinary account, when not loaded through next/image (which serves them from this website) | img-src |
+   | Images from another host or another Cloudinary account, when not loaded through next/image (which serves them from this website). SVGs and `unoptimized` images need it even through next/image, which leaves the browser to load them from their source | img-src |
    | Fonts or styles from another host | font-src, style-src |
 
 2. Allow only those origins, never a bare `*` or `https:`, and record each one in `docs/site.md`. A service's own CSP guide lists the origins it needs.
