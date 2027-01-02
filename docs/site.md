@@ -24,5 +24,5 @@ Everything particular to this website. The shared CMS docs in `docs/cms/` are sy
 
 ## Quirks
 
-- Locally, the CMS sends its revalidate call to the stored production URL, not to this machine. After a dashboard change, POST to `localhost:3001/api/revalidate` by hand (with the local webhook secret) to see it.
+- Local development uses the production CMS (`docs/cms/client-website.md` → Environment variables), and the CMS sends its revalidate call to the production URL, not to this machine. After a dashboard change, POST to `localhost:3001/api/revalidate` by hand (with the webhook secret from `.env.local`) to see it locally.
 - Each CMS environment issues its own API key and webhook secret, so the local ones never work on staging or production. Production's are in 1Password (3DWD Clients).

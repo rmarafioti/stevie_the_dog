@@ -16,13 +16,13 @@ Open [http://localhost:3001](http://localhost:3001). The site runs on port 3001 
 
 `.env.local` holds three server-only values. Never commit them or prefix them with `NEXT_PUBLIC_`:
 
-| Variable                      | Value                                             |
-| ----------------------------- | ------------------------------------------------- |
-| `HEADLESS_CMS_API_URL`        | `http://localhost:4000` locally (the CMS backend) |
-| `HEADLESS_CMS_API_KEY`        | this website's API key, from the CMS              |
-| `HEADLESS_CMS_WEBHOOK_SECRET` | this website's webhook secret, from the CMS       |
+| Variable                      | Value                                           |
+| ----------------------------- | ----------------------------------------------- |
+| `HEADLESS_CMS_API_URL`        | `https://api.3dwebdev.com` (the production CMS) |
+| `HEADLESS_CMS_API_KEY`        | this website's API key, from the CMS            |
+| `HEADLESS_CMS_WEBHOOK_SECRET` | this website's webhook secret, from the CMS     |
 
-On Vercel, set the same three variables, with `HEADLESS_CMS_API_URL=https://api.3dwebdev.com`.
+On Vercel, set the same three variables.
 
 ## Scripts
 
