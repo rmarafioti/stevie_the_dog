@@ -125,6 +125,26 @@ images: {
 - An ability may add entries of its own (galleries.md → Images adds two for gallery crops).
 - Styling and placement belong to each website, apart from the functional styles the docs name. These docs cover data and structure only.
 
+## Security policy
+
+A Content Security Policy, set in next.config.mjs, tells the browser what this website may load and from where. It starts strict: only this website and 3DWD's Cloudinary account. Anything else the site uses is blocked until its origin is added, so **check what the site loads before adding or changing the policy, or it breaks the site**: a map goes blank, a contact form stops sending, or analytics silently stop counting.
+
+1. Before adding the policy, or anything new that loads from elsewhere, list everything the browser loads from another origin. Search the code, then check the Network tab on every page:
+
+   | What the site uses | Directive its origin goes in |
+   | --- | --- |
+   | An iframe (a map, a booking widget, a video) | frame-src, replacing 'none' |
+   | An outside script (analytics, a widget) | script-src, and usually connect-src and img-src for what it sends and loads |
+   | A request from the browser to another service (a form sent with EmailJS) | connect-src |
+   | Images from another host or another Cloudinary account, when not loaded through next/image (which serves them from this website) | img-src |
+   | Fonts or styles from another host | font-src, style-src |
+
+2. Allow only those origins, never a bare `*` or `https:`, and record each one in `docs/site.md`. A service's own CSP guide lists the origins it needs.
+3. Plain links need nothing, and neither do calls made from the server, such as cmsFetch() and the contact form (`contact.md`).
+4. Test before merging, in a production build: no policy errors in the console on any page, and each form, map, widget and analytics tool really works. Analytics can fail with nothing wrong on the page, so check that a visit arrives.
+
+When the site stops using a service, remove its origins.
+
 ## The revalidate route
 
 Create src/app/api/revalidate/route.js. The CMS calls it after a create, edit, draft or publish, delete or restore of a post, a gallery, a staff profile or an FAQ, when a draft's go-live date passes, when the site owner reorders the staff profiles or FAQs, when Staff Profiles or FAQs is set live, and when one of the website's abilities (posts, galleries, staffProfiles, faqs) is turned on or off, removed or restored:
@@ -200,6 +220,7 @@ Before the CMS backend is available, a throwaway mock of the public routes (kept
 
 - Every CMS request goes through cmsFetch(), which is server-only, sends the Bearer API key, tags the request cms plus its own tag with an hourly fallback, throws on errors, returns its notFound value on a 404 when one is given, and returns its empty value when the API URL is unset
 - CMS images use next/image, allowed only from this website's folders in next.config.mjs
+- If the site sets a Content Security Policy, it allows every outside origin the site uses and no others, each recorded in `docs/site.md`, and no page shows a policy error in the console
 - /api/revalidate accepts only POST, checks the secret with timingSafeEqual, returns 401 on a bad secret, and expires the cms tag
 - npm test passes: cmsFetch(), each getX() and the revalidate route are tested (the Unit Tests section of this repo's CLAUDE.md)
 - Every page that renders CMS content builds as static
