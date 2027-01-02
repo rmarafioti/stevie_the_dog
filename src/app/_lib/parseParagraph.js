@@ -1,5 +1,8 @@
-// A paragraph's text as the segments FormattedText renders, left to right. The rules are in
+// A paragraph's text as the blocks FormattedText renders, in order. The rules are in
 // docs/cms/posts.md, Paragraph formatting.
+// - { type: "lines", segments }: a run of lines with no list item, rendered as one <p>
+// - { type: "list", items }: back-to-back list item lines, each item's segments one <li>
+// Segments, left to right:
 // - { type: "text", text }
 // - { type: "link", text, url }
 // - { type: "bold" | "italic" | "boldItalic", children }: children are text and link segments
@@ -92,7 +95,8 @@ function formatAt(text, open) {
   };
 }
 
-export function parseParagraph(text) {
+// One run of text with no list in it, as text, link and format segments.
+function parseInline(text) {
   const segments = [];
   let plain = "";
   let index = 0;
@@ -112,4 +116,55 @@ export function parseParagraph(text) {
   }
   if (plain) segments.push({ type: "text", text: plain });
   return segments;
+}
+
+// A list item is a line starting "- " with text after it; its text is the rest, trimmed.
+function listItemText(line) {
+  if (!line.startsWith("- ")) return null;
+  const itemText = line.slice(2).trim();
+  return itemText === "" ? null : itemText;
+}
+
+// Blank lines at either end of a run are dropped, since the space between blocks already
+// separates them; a run with nothing left is no block.
+function linesBlock(lines) {
+  const isBlank = (line) => line.trim() === "";
+  let start = 0;
+  let end = lines.length;
+  while (start < end && isBlank(lines[start])) start += 1;
+  while (end > start && isBlank(lines[end - 1])) end -= 1;
+  if (start === end) return null;
+  return {
+    type: "lines",
+    segments: parseInline(lines.slice(start, end).join("\n")),
+  };
+}
+
+export function parseParagraph(text) {
+  const blocks = [];
+  let lines = [];
+  let items = [];
+  // Each run ends when a line of the other kind starts.
+  const endLines = () => {
+    const block = linesBlock(lines);
+    if (block) blocks.push(block);
+    lines = [];
+  };
+  const endList = () => {
+    if (items.length) blocks.push({ type: "list", items });
+    items = [];
+  };
+  for (const line of text.split("\n")) {
+    const itemText = listItemText(line);
+    if (itemText === null) {
+      endList();
+      lines.push(line);
+      continue;
+    }
+    endLines();
+    items.push(parseInline(itemText));
+  }
+  endLines();
+  endList();
+  return blocks;
 }

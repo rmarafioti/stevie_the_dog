@@ -4,7 +4,7 @@ import Image from "next/image";
 
 import { getPosts } from "../_lib/getPosts";
 import FormattedText from "./FormattedText";
-import styles from "../_styling/Blog.module.css";
+import styles from "../_styling/blog.module.css";
 
 // Formats a YYYY-MM-DD postDate as e.g. "Oct 11, 2026". The date is built and formatted in UTC so
 // the visitor's time zone can never shift it to the day before.
@@ -51,9 +51,11 @@ function PostBody({ body }) {
 
     if (item.type === "paragraph") {
       return (
-        <p key={index} className={styles.paragraph}>
-          <FormattedText text={item.text} />
-        </p>
+        <FormattedText
+          key={index}
+          text={item.text}
+          className={styles.paragraph}
+        />
       );
     }
 

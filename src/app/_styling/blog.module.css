@@ -9,9 +9,10 @@
   flex-direction: column;
 }
 
-/* Keeps the line breaks the site owner typed in a paragraph. */
-.paragraph {
-  white-space: pre-line;
+/* Room for a bulleted list's markers: globals.css removes all padding, which would push them out
+   of view. */
+ul.paragraph {
+  padding-left: 1.5em;
 }
 
 /* The CMS makes links bold by default; keep them underlined so they still read as links
