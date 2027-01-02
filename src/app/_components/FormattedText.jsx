@@ -1,5 +1,6 @@
 // One paragraph's text with its formatting, built as React elements and never as raw HTML, so
-// <, > and & in the text show as typed. The caller keeps line breaks with white-space: pre-line.
+// <, > and & in the text show as typed. Each run of lines is a <p> that keeps its line breaks,
+// and each bulleted list a <ul> beside it, since a <ul> can't sit inside a <p>.
 import { parseParagraph } from "../_lib/parseParagraph";
 
 // Only an https:// link is built, and it opens in a new tab; any other shows its characters
@@ -30,6 +31,22 @@ function renderSegments(segments) {
   });
 }
 
-export default function FormattedText({ text }) {
-  return renderSegments(parseParagraph(text));
+// className styles every <p> and <ul> of the paragraph, as the site's CSS needs.
+export default function FormattedText({ text, className }) {
+  return parseParagraph(text).map((block, index) => {
+    if (block.type === "list") {
+      return (
+        <ul key={index} className={className}>
+          {block.items.map((item, itemIndex) => (
+            <li key={itemIndex}>{renderSegments(item)}</li>
+          ))}
+        </ul>
+      );
+    }
+    return (
+      <p key={index} className={className} style={{ whiteSpace: "pre-line" }}>
+        {renderSegments(block.segments)}
+      </p>
+    );
+  });
 }

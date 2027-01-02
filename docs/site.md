@@ -13,6 +13,7 @@ Everything particular to this website. The shared CMS docs in `docs/cms/` are sy
 | Static image folder | `stevie_the_dog`: the site's own images (`_data/photos.js`), in the same Cloudinary account |
 | Pages               | `/`: home page (hero photo, intro and the blog)                                             |
 | Post links          | new tab (the default), set in `_components/FormattedText.jsx`                               |
+| Embeds              | none: the browser loads only from this site and 3DWD's Cloudinary account                   |
 
 `next/image` loads only from `3dwd/steviethedog/` (production uploads), `3dwd-dev/steviethedog/` (local uploads) and `stevie_the_dog/` (the site's own images), set in `next.config.mjs`.
 
@@ -23,5 +24,5 @@ Everything particular to this website. The shared CMS docs in `docs/cms/` are sy
 
 ## Quirks
 
-- Locally, the CMS sends its revalidate call to the stored production URL, not to this machine. After a dashboard change, POST to `localhost:3001/api/revalidate` by hand (with the local webhook secret) to see it.
+- Local development uses the production CMS (`docs/cms/client-website.md` → Environment variables), and the CMS sends its revalidate call to the production URL, not to this machine. After a dashboard change, POST to `localhost:3001/api/revalidate` by hand (with the webhook secret from `.env.local`) to see it locally.
 - Each CMS environment issues its own API key and webhook secret, so the local ones never work on staging or production. Production's are in 1Password (3DWD Clients).
